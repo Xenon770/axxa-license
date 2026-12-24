@@ -37,6 +37,7 @@ async function redis(env, ...args) {
 }
 const upstashReady = (env) =>
   !!(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN);
+const cleanEnv = (v) => (v || '').trim().replace(/^["']|["']$/g, '');
 
 async function getRec(env, code) {
   const raw = await redis(env, 'HGET', HASH_KEY, code);
@@ -215,6 +216,38 @@ export default {
           } catch (e) { emailed = false; }
         }
         return json(201, { ok: true, code, app: appKey, emailed });
+      }
+
+      // AXXA SILAT: sinkron jadwal partai antar HP pelatih per kode ruangan.
+      if (url.pathname === '/silat/get' || url.pathname === '/silat/put') {
+        if (!upstashReady(env))
+          return json(503, { ok: false, error: 'Database belum terhubung' });
+        const cleanRoom = (r) => String(r || '').trim().toUpperCase()
+          .replace(/[^A-Z0-9-]/g, '').slice(0, 40);
+        if (request.method === 'GET' && url.pathname === '/silat/get') {
+          const room = cleanRoom(url.searchParams.get('room'));
+          if (!room) return json(400, { ok: false, error: 'room wajib diisi' });
+          const since = parseInt(url.searchParams.get('since') || '0', 10) || 0;
+          const raw = await redis(env, 'GET', 'axxa:silat:' + room);
+          if (!raw) return json(200, { ok: true, empty: true, rev: 0 });
+          const rec = JSON.parse(raw);
+          if (rec.rev <= since) return json(200, { ok: true, rev: rec.rev });
+          return json(200, { ok: true, rev: rec.rev, state: rec.state });
+        }
+        if (request.method === 'POST' && url.pathname === '/silat/put') {
+          const { room: roomIn, state } = await readBody(request);
+          const room = cleanRoom(roomIn);
+          if (!room || !state || !Array.isArray(state.gelanggang))
+            return json(400, { ok: false, error: 'room dan state.gelanggang wajib diisi' });
+          const text = JSON.stringify(state);
+          if (text.length > 900000)
+            return json(413, { ok: false, error: 'Data jadwal/foto terlalu besar' });
+          const rev = await redis(env, 'INCR', 'axxa:silat:rev:' + room);
+          await redis(env, 'SET', 'axxa:silat:' + room,
+            JSON.stringify({ rev, state, updatedAt: new Date().toISOString() }),
+            'EX', 60 * 60 * 24 * 30);
+          return json(200, { ok: true, rev });
+        }
       }
 
       if (url.pathname.startsWith('/api/admin/')) {
