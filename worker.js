@@ -485,7 +485,7 @@ export default {
           const rec = JSON.parse(raw);
           if (rec.rev <= since) return json(200, { ok: true, rev: rec.rev });
           if (url.searchParams.get('lite') === '1' && rec.state && Array.isArray(rec.state.gelanggang)) {
-            const lite = { gelanggang: rec.state.gelanggang.map(g => ({ ...g, photo: '' })) };
+            const lite = { gelanggang: rec.state.gelanggang.map(g => ({ ...g, photo: '' })), liveStatus: rec.state.liveStatus || null };
             return json(200, { ok: true, rev: rec.rev, state: lite });
           }
           return json(200, { ok: true, rev: rec.rev, state: rec.state });
