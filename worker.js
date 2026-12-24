@@ -115,7 +115,19 @@ const SILAT_LIVE_HTML = `<!DOCTYPE html>
 <meta property="og:description" content="Pantau partai berjalan, atlet kita, dan pemenang langsung dari HP, tanpa install aplikasi.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,Roboto,Arial,sans-serif}
-body{background:#060a07;color:#fff;padding:14px;max-width:560px;margin:0 auto}
+body{background:#060a07;color:#fff;padding:12px;max-width:980px;margin:0 auto}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+@media(max-width:380px){.cols{gap:7px}}
+.cols .card{padding:11px 9px}
+.cols .big{font-size:46px}
+.cols .gelname{font-size:13px}
+.cols .athlete{padding:9px;gap:8px}
+.cols .vest{font-size:24px}
+.cols .athlete .nm{font-size:13px}
+.cols .athlete .bout{font-size:15px}
+.cols .corner .nm{font-size:12px}
+.cols .stat .n{font-size:20px}
+.cols .running{font-size:12px}
 .banner{background:linear-gradient(160deg,#12351b,#060a07 70%);border:1px solid #1e4d2a;border-radius:18px;padding:18px 14px;text-align:center;margin-bottom:12px;position:relative}
 .banner .siluet{font-size:44px;line-height:1}
 .banner h1{font-size:30px;font-style:italic;font-weight:900;line-height:1.05;margin-top:6px}
@@ -159,7 +171,7 @@ body{background:#060a07;color:#fff;padding:14px;max-width:560px;margin:0 auto}
  <h1>SILAT MATCH <span>MONITOR</span></h1>
  <div class="sub">PENCAK SILAT TOURNAMENT CONTROL • LIVE</div>
 </div>
-<div class="tabs" id="gelTabs" style="position:sticky;top:0;background:#060a07;padding:8px 0;z-index:5"></div>
+<div class="tabs" id="gelTabs" style="display:none"></div>
 <div id="content"><div class="card small" style="text-align:center">Memuat data pertandingan...</div></div>
 <div class="foot" id="foot">Halaman pantau langsung, diperbarui otomatis.<br>AXXA SILAT MATCH MONITOR</div>
 <script>
@@ -201,7 +213,10 @@ function toggleDaftar(btn){
  el.style.display=open?'none':'block';
  btn.textContent=btn.textContent.replace(open?'Tutup daftar partai':'Lihat daftar partai',open?'Lihat daftar partai':'Tutup daftar partai');
 }
+var GEL_COLORS=[{border:'#1e7a3a',label:'#7CFC3A',dark:'#0e2413'},{border:'#2563eb',label:'#60a5fa',dark:'#0a1a33'},{border:'#7c3aed',label:'#c084fc',dark:'#1e0f33'},{border:'#b45309',label:'#fbbf24',dark:'#2a1d03'},{border:'#be185d',label:'#f472b6',dark:'#2b0f1e'},{border:'#0f766e',label:'#2dd4bf',dark:'#04231f'}];
 function renderGel(g){
+ var gi=state.gelanggang.findIndex(function(x){return x.id===g.id});
+ var c=GEL_COLORS[(gi<0?0:gi)%GEL_COLORS.length];
  g.partai=(g.partai||[]).map(normalize);
  var list=sorted(g);
  var nowP=list.find(function(p){return p.no===g.now});
@@ -210,14 +225,14 @@ function renderGel(g){
    if(p.pantau==='BIRU')sel.push({no:p.no,kelas:p.kelas,name:p.biru,asal:p.asalBiru,side:'BIRU',win:p.menang==='BIRU'});
    if(p.pantau==='MERAH')sel.push({no:p.no,kelas:p.kelas,name:p.merah,asal:p.asalMerah,side:'MERAH',win:p.menang==='MERAH'});
  });
- var h='<div class="card"><div class="gelname">'+esc(g.name.toUpperCase())+'</div>'
-  +'<div class="partailabel">PARTAI BERJALAN</div><div class="big">'+pad(g.now)+'</div>'
+ var h='<div class="card" style="background:linear-gradient(160deg,'+c.dark+',#060a07 75%);border:2px solid '+c.border+'"><div class="gelname" style="color:'+c.label+'">'+esc(g.name.toUpperCase())+'</div>'
+  +'<div class="partailabel" style="color:'+c.label+'">PARTAI BERJALAN</div><div class="big">'+pad(g.now)+'</div>'
   +'<div class="running">'+(list.length?('Partai sedang berlangsung ▶'+(nowP&&nowP.kelas?' • '+esc(nowP.kelas):'')):'Belum ada jadwal')+'</div>';
  if(nowP)h+='<div class="vs">'+corner('BIRU',nowP.biru,nowP.asalBiru,nowP.pantau==='BIRU',nowP.menang==='BIRU')
   +'<div style="align-self:center;font-weight:900;color:#facc15">VS</div>'
   +corner('MERAH',nowP.merah,nowP.asalMerah,nowP.pantau==='MERAH',nowP.menang==='MERAH')+'</div>';
  h+='</div>';
- h+='<div style="font-weight:900;letter-spacing:1px;margin:4px 2px 9px">ATLET KITA • '+esc(g.name.toUpperCase())+'</div>';
+ h+='<div style="font-weight:900;letter-spacing:1px;margin:4px 2px 9px;color:'+c.label+'">ATLET KITA • '+esc(g.name.toUpperCase())+'</div>';
  if(!sel.length)h+='<div class="card small">Belum ada atlet kita ditandai pelatih di '+esc(g.name)+'.</div>';
  sel.sort(function(a,b){return a.no-b.no}).forEach(function(a){
    var sisa=a.no-g.now;
@@ -240,14 +255,23 @@ function render(){
    $('content').innerHTML='<div class="card small" style="text-align:center">Belum ada data pertandingan di ruangan ini. Pelatih belum mengisi jadwal, atau kode ruangannya salah.</div>';
    return;
  }
- var tabs='';state.gelanggang.forEach(function(g,i){tabs+='<div class="tab" onclick="lompatGel('+i+')">'+esc(g.name)+'</div>'});
+ var ls=state.liveStatus;
+ var banner='';
+ if(ls&&ls.mode){
+   var jeda=ls.mode==='jeda';
+   banner='<div class="card" style="border:2px solid '+(jeda?'#facc15':'#dc2626')+';background:'+(jeda?'#2a2103':'#2a0505')+';text-align:center">'
+    +'<div style="font-size:28px;font-weight:900;color:'+(jeda?'#facc15':'#f87171')+'">'+(jeda?'⏸️ LIVE JADWAL DIJEDA':'⏹️ LIVE JADWAL DIHENTIKAN')+'</div>'
+    +(ls.reason?'<div style="font-size:18px;font-weight:800;margin-top:9px;line-height:1.45">'+esc(ls.reason)+'</div>':'')
+    +'<div class="small" style="margin-top:8px">Info dari pelatih, jadwal di bawah adalah posisi terakhir.</div></div>';
+ }
+ var tabs='';state.gelanggang.forEach(function(g,i){var c=GEL_COLORS[i%GEL_COLORS.length];tabs+='<div class="tab" style="border:2px solid '+c.border+';background:'+c.dark+';color:'+c.label+'" onclick="lompatGel('+i+')">'+esc(g.name)+'</div>'});
  $('gelTabs').innerHTML=tabs;
  var openIdx=[];
  document.querySelectorAll('#content > div').forEach(function(el,i){
    var fold=el.querySelector('button + div');
    if(fold&&fold.style.display==='block')openIdx.push(i);
  });
- $('content').innerHTML=state.gelanggang.map(function(g,i){return '<div id="gel-'+i+'" style="scroll-margin-top:64px">'+renderGel(g)+'</div>'}).join('<div style="height:14px"></div>');
+ $('content').innerHTML=banner+'<div class="cols">'+state.gelanggang.map(function(g,i){return '<div id="gel-'+i+'" style="scroll-margin-top:64px;min-width:0">'+renderGel(g)+'</div>'}).join('')+'</div>';
  openIdx.forEach(function(i){
    var el=document.getElementById('gel-'+i);
    if(!el)return;
