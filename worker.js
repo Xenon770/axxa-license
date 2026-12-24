@@ -191,6 +191,12 @@ function corner(side,name,asal,star,win){
   +'<div class="nm">'+esc(name||'-')+(star?' ⭐':'')+(win?' 🏆':'')+'</div>'
   +(asal?'<div class="asal">'+esc(asal)+'</div>':'')+'</div>';
 }
+function toggleDaftar(btn){
+ var el=btn.nextElementSibling;
+ var open=el.style.display!=='none';
+ el.style.display=open?'none':'block';
+ btn.textContent=btn.textContent.replace(open?'Tutup daftar partai':'Lihat daftar partai',open?'Lihat daftar partai':'Tutup daftar partai');
+}
 function renderGel(g){
  g.partai=(g.partai||[]).map(normalize);
  var list=sorted(g);
@@ -215,7 +221,7 @@ function renderGel(g){
  });
  h+='<div class="stats"><div class="stat"><div class="n">'+sel.length+'</div><div class="l">👥 Atlet Dipantau</div></div>'
   +'<div class="stat"><div class="n">'+list.length+'</div><div class="l">🏆 Total Partai</div></div></div>';
- h+='<button class="tab" style="width:100%;text-align:center;margin:4px 0 10px" onclick="var el=this.nextElementSibling;var open=el.style.display!==\'none\';el.style.display=open?\'none\':\'block\';this.textContent=(open?\'📋 Lihat daftar partai \':\'📋 Tutup daftar partai \')+\'('+list.length+' partai) • '+esc(g.name.toUpperCase())+'\'">📋 Lihat daftar partai ('+list.length+' partai) • '+esc(g.name.toUpperCase())+'</button>';
+ h+='<button class="tab" style="width:100%;text-align:center;margin:4px 0 10px" onclick="toggleDaftar(this)">📋 Lihat daftar partai ('+list.length+' partai) • '+esc(g.name.toUpperCase())+'</button>';
  h+='<div style="display:none">';
  if(!list.length)h+='<div class="card small">Belum ada partai di '+esc(g.name)+'.</div>';
  list.forEach(function(p){
