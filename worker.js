@@ -411,6 +411,21 @@ export default {
         return json(201, { ok: true, code, app: appKey, emailed });
       }
 
+      // AXXA SILAT LIVE link pendek: /live/<KODE-RUANGAN> langsung ke halaman pantau.
+      if (url.pathname.startsWith('/live/') && request.method === 'GET') {
+        const roomShort = decodeURIComponent(url.pathname.slice(6)).trim().toUpperCase()
+          .replace(/[^A-Z0-9-]/g, '').slice(0, 40);
+        if (roomShort) {
+          const target = new URL('/silat/live', url.origin);
+          target.searchParams.set('room', roomShort);
+          for (const k of ['exp', 'sig']) {
+            const v = url.searchParams.get(k);
+            if (v) target.searchParams.set(k, v);
+          }
+          return Response.redirect(target.toString(), 302);
+        }
+      }
+
       // AXXA SILAT LIVE: halaman pantau publik per kode ruangan, hanya baca.
       // Link bisa diberi masa berlaku: /silat/live?room=...&exp=<epoch detik>&sig=<tanda tangan>
       // Tanda tangan dibuat aplikasi pelatih dari kode ruangan + exp, dicek server di sini.
