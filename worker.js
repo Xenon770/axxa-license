@@ -107,6 +107,169 @@ async function readBody(request) {
   try { return await request.json(); } catch (e) { return {}; }
 }
 
+const SILAT_LIVE_HTML = `<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SILAT MATCH MONITOR - Live</title>
+<meta property="og:title" content="SILAT MATCH MONITOR - Live">
+<meta property="og:description" content="Pantau partai berjalan, atlet kita, dan pemenang langsung dari HP, tanpa install aplikasi.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,Roboto,Arial,sans-serif}
+body{background:#060a07;color:#fff;padding:14px;max-width:560px;margin:0 auto}
+.banner{background:linear-gradient(160deg,#12351b,#060a07 70%);border:1px solid #1e4d2a;border-radius:18px;padding:18px 14px;text-align:center;margin-bottom:12px;position:relative}
+.banner .siluet{font-size:44px;line-height:1}
+.banner h1{font-size:30px;font-style:italic;font-weight:900;line-height:1.05;margin-top:6px}
+.banner h1 span{color:#7CFC3A;display:block}
+.banner .sub{font-size:10px;letter-spacing:2px;color:#cfe3d2;margin-top:6px}
+.online{position:absolute;top:12px;right:12px;background:#16a34a;color:#fff;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:900}
+.online.off{background:#7f1d1d}
+.card{background:#0e1a10;border:1px solid #1e4d2a;border-radius:18px;padding:15px;margin-bottom:12px}
+.card.glow{border-color:#facc15;box-shadow:0 0 0 2px #facc15,0 0 18px #facc1555}
+.small{font-size:13px;color:#a9bfae;line-height:1.55}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.tab{white-space:nowrap;background:#12261a;color:#cfe3d2;padding:10px 14px;border-radius:999px;font-weight:800;font-size:14px;border:1px solid #275c35;cursor:pointer}
+.tab.on{background:#22c55e;color:#04150a}
+.gelname{text-align:center;font-weight:900;letter-spacing:2px;font-size:15px}
+.partailabel{text-align:center;color:#facc15;font-weight:900;letter-spacing:1px;margin-top:8px}
+.big{font-size:76px;font-weight:900;line-height:1;text-align:center;font-style:italic}
+.running{text-align:center;color:#facc15;font-weight:800}
+.athlete{display:flex;gap:12px;align-items:center;background:#0e1a10;border:1px solid #275c35;border-radius:16px;padding:13px;margin-bottom:10px}
+.athlete.glow{border-color:#facc15;box-shadow:0 0 0 2px #facc15,0 0 16px #facc1544}
+.vest{font-size:40px;line-height:1}
+.athlete .info{flex:1;min-width:0}
+.athlete .nm{font-weight:900;font-size:16px}
+.athlete .cat{color:#a9bfae;font-size:12px}
+.athlete .bout{color:#facc15;font-weight:900;font-size:19px;margin-top:3px}
+.athlete .dist{color:#cfe3d2;font-size:13px}
+.badge{display:inline-block;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:900;color:#fff}
+.badge.biru{background:#2563eb}.badge.merah{background:#dc2626}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:#0e1a10;border:1px solid #275c35;border-radius:16px;padding:13px;text-align:center}
+.stat .n{font-size:26px;font-weight:900}
+.stat .l{color:#a9bfae;font-size:12px}
+.vs{display:flex;gap:9px;align-items:stretch;margin-top:13px}
+.corner{flex:1;background:#0a120b;border-radius:14px;padding:10px 8px;text-align:center;min-width:0}
+.corner .nm{font-weight:900;font-size:15px;margin-top:7px;line-height:1.3}
+.corner .asal{color:#a9bfae;font-size:12px;margin-top:2px}
+.foot{text-align:center;color:#a9bfae;font-size:12px;padding:8px 0 20px;line-height:1.6}
+</style></head><body>
+<div class="banner">
+ <div class="online off" id="onlineBadge">● OFFLINE</div>
+ <div class="siluet">🥋🤼</div>
+ <h1>SILAT MATCH <span>MONITOR</span></h1>
+ <div class="sub">PENCAK SILAT TOURNAMENT CONTROL • LIVE</div>
+</div>
+<div id="content"><div class="card small" style="text-align:center">Memuat data pertandingan...</div></div>
+<div class="foot" id="foot">Halaman pantau langsung, diperbarui otomatis.<br>AXXA SILAT MATCH MONITOR</div>
+<script>
+var qs=new URLSearchParams(location.search);
+var room=(qs.get('room')||'').toUpperCase().replace(/[^A-Z0-9-]/g,'');
+var exp=qs.get('exp')||'',sig=qs.get('sig')||'';
+var state=null,activeGel='',lastRev=0;
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function pad(n){return String(n).padStart(3,'0')}
+function sorted(g){return (g.partai||[]).slice().sort(function(a,b){return a.no-b.no})}
+function normalize(p){
+ if(p.biru!==undefined||p.merah!==undefined)return p;
+ var out={no:p.no,kelas:p.meta||'',biru:'',asalBiru:'',merah:'',asalMerah:'',pantau:'',menang:''};
+ if(p.side==='MERAH'){out.merah=p.name||'';out.biru=p.opp||'';if(p.murid)out.pantau='MERAH';}
+ else{out.biru=p.name||'';out.merah=p.opp||'';if(p.murid)out.pantau='BIRU';}
+ return out;
+}
+function distText(sisa){
+ if(sisa<0)return 'Sudah lewat';
+ if(sisa===0)return 'Giliran bertanding sekarang';
+ if(sisa===1)return 'Partai berikutnya';
+ if(sisa===2)return 'Dua partai lagi';
+ return sisa+' partai lagi';
+}
+function corner(side,name,asal,star,win){
+ var col=side==='BIRU'?'#2563eb':'#dc2626';
+ return '<div class="corner" style="border:2px solid '+col+'"><span class="badge '+(side==='BIRU'?'biru':'merah')+'">'+side+'</span>'
+  +'<div class="nm">'+esc(name||'-')+(star?' ⭐':'')+(win?' 🏆':'')+'</div>'
+  +(asal?'<div class="asal">'+esc(asal)+'</div>':'')+'</div>';
+}
+function renderGel(g){
+ g.partai=(g.partai||[]).map(normalize);
+ var list=sorted(g);
+ var nowP=list.find(function(p){return p.no===g.now});
+ var sel=[];
+ list.forEach(function(p){
+   if(p.pantau==='BIRU')sel.push({no:p.no,kelas:p.kelas,name:p.biru,asal:p.asalBiru,side:'BIRU',win:p.menang==='BIRU'});
+   if(p.pantau==='MERAH')sel.push({no:p.no,kelas:p.kelas,name:p.merah,asal:p.asalMerah,side:'MERAH',win:p.menang==='MERAH'});
+ });
+ var h='<div class="card"><div class="gelname">'+esc(g.name.toUpperCase())+'</div>'
+  +'<div class="partailabel">PARTAI BERJALAN</div><div class="big">'+pad(g.now)+'</div>'
+  +'<div class="running">'+(list.length?('Partai sedang berlangsung ▶'+(nowP&&nowP.kelas?' • '+esc(nowP.kelas):'')):'Belum ada jadwal')+'</div>';
+ if(nowP)h+='<div class="vs">'+corner('BIRU',nowP.biru,nowP.asalBiru,nowP.pantau==='BIRU',nowP.menang==='BIRU')
+  +'<div style="align-self:center;font-weight:900;color:#facc15">VS</div>'
+  +corner('MERAH',nowP.merah,nowP.asalMerah,nowP.pantau==='MERAH',nowP.menang==='MERAH')+'</div>';
+ h+='</div>';
+ h+='<div style="font-weight:900;letter-spacing:1px;margin:4px 2px 9px">ATLET KITA • '+esc(g.name.toUpperCase())+'</div>';
+ if(!sel.length)h+='<div class="card small">Belum ada atlet kita ditandai pelatih di '+esc(g.name)+'.</div>';
+ sel.sort(function(a,b){return a.no-b.no}).forEach(function(a){
+   var sisa=a.no-g.now;
+   h+='<div class="athlete'+(sisa===0?' glow':'')+'"><div class="vest">'+(a.side==='BIRU'?'🟦':'🟥')+'</div><div class="info"><div class="nm">'+esc(a.name)+(a.win?' 🏆 MENANG':'')+'</div><div class="cat">'+esc(a.kelas||'')+(a.kelas?' • ':'')+esc(g.name)+(a.asal?' • '+esc(a.asal):'')+'</div><div class="bout">PARTAI '+pad(a.no)+'</div><div class="dist">'+distText(sisa)+'</div></div><span class="badge '+(a.side==='BIRU'?'biru':'merah')+'">'+a.side+'</span></div>';
+ });
+ h+='<div class="stats"><div class="stat"><div class="n">'+sel.length+'</div><div class="l">👥 Atlet Dipantau</div></div>'
+  +'<div class="stat"><div class="n">'+list.length+'</div><div class="l">🏆 Total Partai</div></div></div>';
+ h+='<div style="font-weight:900;letter-spacing:1px;margin:4px 2px 9px">DAFTAR PARTAI • '+esc(g.name.toUpperCase())+'</div>';
+ if(!list.length)h+='<div class="card small">Belum ada partai di '+esc(g.name)+'.</div>';
+ list.forEach(function(p){
+   var sisa=p.no-g.now;
+   h+='<div class="athlete'+(p.no===g.now?' glow':'')+'" style="'+(p.no<g.now&&!p.menang?'opacity:.45':'')+'"><div class="info"><div class="nm">Partai '+pad(p.no)+(p.no===g.now?' • TANDING':'')+(p.pantau&&sisa===2?' • H-2':'')+(p.pantau&&sisa===1?' • H-1':'')+'</div><div class="cat">'+esc(p.kelas||'')+'</div><div class="dist"><span style="color:#60a5fa;font-weight:900">BIRU</span> '+esc(p.biru||'-')+(p.pantau==='BIRU'?' ⭐':'')+(p.menang==='BIRU'?' 🏆':'')+'<br><span style="color:#f87171;font-weight:900">MERAH</span> '+esc(p.merah||'-')+(p.pantau==='MERAH'?' ⭐':'')+(p.menang==='MERAH'?' 🏆':'')+'</div></div></div>';
+ });
+ return h;
+}
+function render(){
+ if(!state||!state.gelanggang||!state.gelanggang.length){
+   $('content').innerHTML='<div class="card small" style="text-align:center">Belum ada data pertandingan di ruangan ini. Pelatih belum mengisi jadwal, atau kode ruangannya salah.</div>';
+   return;
+ }
+ $('content').innerHTML=state.gelanggang.map(renderGel).join('<div style="height:14px"></div>');
+}
+function pull(){
+ if(!room){
+   $('content').innerHTML='<div class="card small" style="text-align:center">Tautan ini belum ada kode ruangannya. Minta tautan lengkap ke pelatih.</div>';
+   return;
+ }
+ fetch('/silat/get?room='+encodeURIComponent(room)+'&since='+lastRev+(exp?'&exp='+encodeURIComponent(exp)+'&sig='+encodeURIComponent(sig):''))
+ .then(function(r){return r.json()})
+ .then(function(d){
+   if(d&&d.expired){
+     var b=$('onlineBadge');b.textContent='● KEDALUWARSA';b.className='online off';
+     $('content').innerHTML='<div class="card" style="text-align:center"><div style="font-size:44px">⏰</div><div style="font-weight:900;font-size:18px;margin-top:8px">Link pantau sudah kedaluwarsa</div><div class="small" style="margin-top:8px">Masa berlaku link ini sudah habis. Minta link baru ke pelatih kalau masih perlu memantau.</div></div>';
+     $('foot').innerHTML='AXXA SILAT MATCH MONITOR';
+     clearInterval(pullTimer);
+     return;
+   }
+   var b=$('onlineBadge');b.textContent='● ONLINE';b.className='online';
+   if(d&&d.ok&&d.empty){state=null;render();}
+   else if(d&&d.ok){
+     if(d.state){state=d.state;render();}
+     lastRev=d.rev||lastRev;
+   }
+   $('foot').innerHTML='Ruangan '+esc(room)+' • diperbarui otomatis tiap 5 detik<br>Terakhir cek '+new Date().toLocaleTimeString('id-ID')+(exp?'<br>Link berlaku sampai '+new Date(parseInt(exp,10)*1000).toLocaleString('id-ID'):'')+'<br>AXXA SILAT MATCH MONITOR';
+ })
+ .catch(function(e){
+   var b=$('onlineBadge');b.textContent='● OFFLINE';b.className='online off';
+ });
+}
+pull();var pullTimer=setInterval(pull,5000);
+</script></body></html>`;
+
+// Tanda tangan link pantau AXXA SILAT: HMAC-SHA256 dari "room|exp" dengan kunci tetap.
+// Aplikasi pelatih membuat tanda tangan yang sama saat menyalin link bermasa berlaku.
+async function silatLiveSig(room, exp) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw', enc.encode('AXXA-SILAT-LIVE-v1'),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const buf = await crypto.subtle.sign('HMAC', key, enc.encode(room + '|' + exp));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+
 export default {
   async fetch(request, env) {
     try {
@@ -218,6 +381,16 @@ export default {
         return json(201, { ok: true, code, app: appKey, emailed });
       }
 
+      // AXXA SILAT LIVE: halaman pantau publik per kode ruangan, hanya baca.
+      // Link bisa diberi masa berlaku: /silat/live?room=...&exp=<epoch detik>&sig=<tanda tangan>
+      // Tanda tangan dibuat aplikasi pelatih dari kode ruangan + exp, dicek server di sini.
+      // Link tanpa exp/sig tetap jalan (link lama), link bertanda tangan mati sesudah exp.
+      if (url.pathname === '/silat/live' && request.method === 'GET') {
+        return new Response(SILAT_LIVE_HTML, {
+          headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
+        });
+      }
+
       // AXXA SILAT: sinkron jadwal partai antar HP pelatih per kode ruangan.
       if (url.pathname === '/silat/get' || url.pathname === '/silat/put') {
         if (!upstashReady(env))
@@ -227,6 +400,16 @@ export default {
         if (request.method === 'GET' && url.pathname === '/silat/get') {
           const room = cleanRoom(url.searchParams.get('room'));
           if (!room) return json(400, { ok: false, error: 'room wajib diisi' });
+          const exp = url.searchParams.get('exp');
+          const sig = url.searchParams.get('sig');
+          if (exp !== null || sig !== null) {
+            const expNum = parseInt(exp || '0', 10) || 0;
+            const expect = await silatLiveSig(room, expNum);
+            if (!sig || sig !== expect)
+              return json(403, { ok: false, expired: true, error: 'Link pantau tidak valid' });
+            if (Math.floor(Date.now() / 1000) > expNum)
+              return json(403, { ok: false, expired: true, error: 'Link pantau sudah kedaluwarsa' });
+          }
           const since = parseInt(url.searchParams.get('since') || '0', 10) || 0;
           const raw = await redis(env, 'GET', 'axxa:silat:' + room);
           if (!raw) return json(200, { ok: true, empty: true, rev: 0 });
