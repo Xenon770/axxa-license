@@ -250,8 +250,9 @@ function pull(){
    $('content').innerHTML='<div class="card small" style="text-align:center">Tautan ini belum ada kode ruangannya. Minta tautan lengkap ke pelatih.</div>';
    return;
  }
- fetch('/silat/get?room='+encodeURIComponent(room)+'&since='+lastRev+(exp?'&exp='+encodeURIComponent(exp)+'&sig='+encodeURIComponent(sig):''))
- .then(function(r){return r.json()})
+ var ctrl=new AbortController();var tm=setTimeout(function(){ctrl.abort()},8000);
+ fetch('/silat/get?room='+encodeURIComponent(room)+'&since='+lastRev+'&lite=1'+(exp?'&exp='+encodeURIComponent(exp)+'&sig='+encodeURIComponent(sig):''),{signal:ctrl.signal})
+ .then(function(r){clearTimeout(tm);return r.json()})
  .then(function(d){
    if(d&&d.expired){
      var b=$('onlineBadge');b.textContent='● KEDALUWARSA';b.className='online off';
@@ -269,7 +270,10 @@ function pull(){
    $('foot').innerHTML='Ruangan '+esc(room)+' • diperbarui otomatis tiap 5 detik<br>Terakhir cek '+new Date().toLocaleTimeString('id-ID')+(exp?'<br>Link berlaku sampai '+new Date(parseInt(exp,10)*1000).toLocaleString('id-ID'):'')+'<br>AXXA SILAT MATCH MONITOR';
  })
  .catch(function(e){
+   clearTimeout(tm);
    var b=$('onlineBadge');b.textContent='● OFFLINE';b.className='online off';
+   if(!state)$('content').innerHTML='<div class="card small" style="text-align:center">Jaringan lambat menjangkau server, mencoba lagi...<br>Kalau terus begini, coba pindah jaringan atau muat ulang halaman ini.</div>';
+   setTimeout(pull,2000);
  });
 }
 pull();var pullTimer=setInterval(pull,5000);
@@ -431,6 +435,10 @@ export default {
           if (!raw) return json(200, { ok: true, empty: true, rev: 0 });
           const rec = JSON.parse(raw);
           if (rec.rev <= since) return json(200, { ok: true, rev: rec.rev });
+          if (url.searchParams.get('lite') === '1' && rec.state && Array.isArray(rec.state.gelanggang)) {
+            const lite = { gelanggang: rec.state.gelanggang.map(g => ({ ...g, photo: '' })) };
+            return json(200, { ok: true, rev: rec.rev, state: lite });
+          }
           return json(200, { ok: true, rev: rec.rev, state: rec.state });
         }
         if (request.method === 'POST' && url.pathname === '/silat/put') {
