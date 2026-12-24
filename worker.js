@@ -191,6 +191,10 @@ function corner(side,name,asal,star,win){
   +'<div class="nm">'+esc(name||'-')+(star?' ⭐':'')+(win?' 🏆':'')+'</div>'
   +(asal?'<div class="asal">'+esc(asal)+'</div>':'')+'</div>';
 }
+function lompatGel(i){
+ var el=document.getElementById('gel-'+i);
+ if(el)el.scrollIntoView({behavior:'smooth'});
+}
 function toggleDaftar(btn){
  var el=btn.nextElementSibling;
  var open=el.style.display!=='none';
@@ -236,7 +240,7 @@ function render(){
    $('content').innerHTML='<div class="card small" style="text-align:center">Belum ada data pertandingan di ruangan ini. Pelatih belum mengisi jadwal, atau kode ruangannya salah.</div>';
    return;
  }
- var tabs='';state.gelanggang.forEach(function(g,i){tabs+='<div class="tab" onclick="document.getElementById(\'gel-'+i+'\').scrollIntoView({behavior:\'smooth\'})">'+esc(g.name)+'</div>'});
+ var tabs='';state.gelanggang.forEach(function(g,i){tabs+='<div class="tab" onclick="lompatGel('+i+')">'+esc(g.name)+'</div>'});
  $('gelTabs').innerHTML=tabs;
  var openIdx=[];
  document.querySelectorAll('#content > div').forEach(function(el,i){
