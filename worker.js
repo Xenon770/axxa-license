@@ -412,6 +412,34 @@ export default {
         return json(200, { ok: true, items });
       }
 
+
+      if (url.pathname === '/api/ht/presence' && request.method === 'POST') {
+        const b = await readBody(request);
+        const room = String(b.room || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        const name = String(b.name || '').trim().slice(0, 40);
+        if (!room || !name) return json(400, { ok: false, error: 'room dan name wajib diisi' });
+        const key = 'axxa:ht:members:' + room;
+        await redis(env, 'HSET', key, name, String(Date.now()));
+        await redis(env, 'EXPIRE', key, 120);
+        return json(200, { ok: true });
+      }
+      if (url.pathname === '/api/ht/presence' && request.method === 'GET') {
+        const room = String(url.searchParams.get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (!room) return json(400, { ok: false, error: 'room wajib diisi' });
+        const raw = await redis(env, 'HGETALL', 'axxa:ht:members:' + room);
+        const now = Date.now(); const members = [];
+        if (Array.isArray(raw)) {
+          for (let i = 0; i + 1 < raw.length; i += 2) {
+            if (now - (parseInt(raw[i + 1], 10) || 0) < 30000) members.push(raw[i]);
+          }
+        } else if (raw && typeof raw === 'object') {
+          for (const k of Object.keys(raw)) {
+            if (now - (parseInt(raw[k], 10) || 0) < 30000) members.push(k);
+          }
+        }
+        return json(200, { ok: true, members });
+      }
+
       if (request.method === 'POST' && url.pathname === '/api/mayar/webhook') {
         const secret = cleanEnv(env.MAYAR_WEBHOOK_SECRET);
         if (!secret) return json(503, { ok: false, error: 'MAYAR_WEBHOOK_SECRET belum diisi' });
