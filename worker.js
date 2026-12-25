@@ -170,6 +170,7 @@ body{background:#060a07;color:#fff;padding:12px;max-width:980px;margin:0 auto}
  <div class="siluet">🥋🤼</div>
  <h1>SILAT MATCH <span>MONITOR</span></h1>
  <div class="sub">PENCAK SILAT TOURNAMENT CONTROL • LIVE</div>
+ <div id="eventHead" style="margin-top:8px;font-weight:900;color:#facc15;text-align:center"></div>
 </div>
 <div class="tabs" id="gelTabs" style="display:none"></div>
 <div id="content"><div class="card small" style="text-align:center">Memuat data pertandingan...</div></div>
@@ -255,6 +256,7 @@ function render(){
    $('content').innerHTML='<div class="card small" style="text-align:center">Belum ada data pertandingan di ruangan ini. Pelatih belum mengisi jadwal, atau kode ruangannya salah.</div>';
    return;
  }
+ var _g0=state.gelanggang[0];var _eh=$('eventHead');if(_eh&&_g0){var _parts=[_g0.title,_g0.subtitle,_g0.date,_g0.time].filter(function(x){return x&&String(x).trim()&&x!=='JADWAL PERTANDINGAN'});_eh.textContent=_parts.join(' • ');}
  var ls=state.liveStatus;
  var banner='';
  if(ls&&ls.mode){
