@@ -385,6 +385,27 @@ export default {
 
 
 
+      // Trial aplikasi: catat ID perangkat + tanggal mulai, longgar offline.
+      if (request.method === 'POST' && url.pathname === '/api/trial') {
+        const b = await readBody(request);
+        const app = String(b.app || '').trim().toUpperCase();
+        const dev = String(b.deviceId || '').trim();
+        const days = Math.max(1, Math.min(90, parseInt(b.days, 10) || 7));
+        const clientStart = parseInt(b.startedAt, 10) || 0;
+        if (!app || !dev) return json(400, { ok: false, error: 'app dan deviceId wajib diisi' });
+        const key = 'axxa:trial:' + app + ':' + dev;
+        let rec = null;
+        const raw = await redis(env, 'GET', key);
+        if (raw) { try { rec = JSON.parse(raw); } catch (e) {} }
+        if (!rec) {
+          const now = Date.now();
+          const start = clientStart > 0 && clientStart <= now ? clientStart : now;
+          rec = { app, deviceId: dev, startedAt: start, days, expiresAt: start + days * 86400000 };
+          await redis(env, 'SET', key, JSON.stringify(rec));
+        }
+        return json(200, { ok: Date.now() <= rec.expiresAt, startedAt: rec.startedAt, expiresAt: rec.expiresAt, days: rec.days });
+      }
+
       // AXXA HT: suara PTT per ruangan, disimpan sementara di Redis.
       if (url.pathname === '/api/ht/voice' && request.method === 'POST') {
         const b = await readBody(request);
